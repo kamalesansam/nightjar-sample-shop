@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { OutOfStockError, StockReserver } from '../src/stock.ts';
 
-const shelf = new StockReserver({ 'tea-250': 10 });
-
 describe('stock reserver', () => {
   it('holds stock for an order', () => {
+    const shelf = new StockReserver({ 'tea-250': 10 });
     shelf.reserve('NJ-0001', [{ sku: 'tea-250', quantity: 3 }]);
     expect(shelf.available('tea-250')).toBe(7);
   });
 
   it('gives the stock back when an order is cancelled', () => {
+    const shelf = new StockReserver({ 'tea-250': 10 });
+    shelf.reserve('NJ-0001', [{ sku: 'tea-250', quantity: 3 }]);
+    expect(shelf.available('tea-250')).toBe(7);
     expect(shelf.release('NJ-0001')).toBe(true);
     expect(shelf.available('tea-250')).toBe(10);
   });
