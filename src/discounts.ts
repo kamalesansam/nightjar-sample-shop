@@ -16,5 +16,13 @@ export function bestRule(subtotalPaise: number): DiscountRule | undefined {
 }
 
 export function lineDiscounts(amounts: readonly number[], percent: number): number[] {
-  return amounts.map((amount) => Math.round((amount * percent) / 100));
+  // Round the running total, not each line, so the lines add up to the discount on the subtotal.
+  let amountSoFar = 0;
+  let discountSoFar = 0;
+  return amounts.map((amount) => {
+    amountSoFar += amount;
+    const discount = Math.round((amountSoFar * percent) / 100) - discountSoFar;
+    discountSoFar += discount;
+    return discount;
+  });
 }
