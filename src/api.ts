@@ -144,7 +144,11 @@ export function createApp({ send, delayMs = 200 }: AppOptions): App {
   const server = createServer((request, response) => {
     route(shop, request)
       .catch(errorReply)
-      .then((reply) => respond(response, reply));
+      .then((reply) => respond(response, reply))
+      .catch((error: unknown) => {
+        console.error('Response failed', error);
+        response.destroy();
+      });
   });
 
   return {
