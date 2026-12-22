@@ -24,8 +24,18 @@ export interface Desk {
   notifier: Notifier;
 }
 
+const issuedReferences = new Set<string>();
+
 export function newOrderReference(): string {
-  return `NJ-${String(randomInt(10_000)).padStart(4, '0')}`;
+  if (issuedReferences.size >= 10_000) {
+    throw new Error('All order references have been issued');
+  }
+  let reference: string;
+  do {
+    reference = `NJ-${String(randomInt(10_000)).padStart(4, '0')}`;
+  } while (issuedReferences.has(reference));
+  issuedReferences.add(reference);
+  return reference;
 }
 
 export function placeOrder(desk: Desk, lines: readonly CartLine[], slot: Slot): Order {
