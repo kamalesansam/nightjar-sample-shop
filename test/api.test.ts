@@ -76,6 +76,6 @@ describe('api', () => {
       window: 'evening',
     });
     expect(response.status).toBe(201);
-    app.stop();
+    await app.stop();
   });
 });
