@@ -5,7 +5,9 @@ import { Cart, type CartLine } from './cart.ts';
 import { products } from './catalogue.ts';
 import { quote } from './checkout.ts';
 import { Notifier, type Send } from './notifier.ts';
-import { placeOrder, SlotUnavailableError, type Desk } from './orders.ts';
+import { placeOrder, SlotUnavailableError, type Desk, type Order } from './orders.ts';
+import { printReceipts } from './receipts.ts';
+import { openSession } from './sessions.ts';
 import { isCalendarDate, SlotPlanner, windows, type Slot } from './slots.ts';
 import { OutOfStockError, StockReserver } from './stock.ts';
 
@@ -19,6 +21,11 @@ export interface AppOptions {
 export interface App {
   start(port: number): Promise<number>;
   stop(): Promise<void>;
+}
+
+interface Shop {
+  desk: Desk;
+  orders: Map<string, Order>;
 }
 
 interface Reply {
@@ -66,7 +73,20 @@ function parseSlot(date: unknown, window: unknown): Slot {
   return { date: parseDate(date), window: known };
 }
 
-async function route(desk: Desk, request: IncomingMessage): Promise<Reply> {
+function parseCustomerId(value: unknown): string {
+  if (typeof value !== 'string' || value === '') {
+    throw new RangeError('customerId must be a non-empty string');
+  }
+  return value;
+}
+
+async function receiptsReply(order: Order | undefined): Promise<Reply> {
+  if (!order) return { status: 404, body: { error: 'Unknown order' } };
+  return { status: 200, body: await printReceipts(order) };
+}
+
+async function route(shop: Shop, request: IncomingMessage): Promise<Reply> {
+  const { desk, orders } = shop;
   const url = new URL(request.url ?? '/', 'http://localhost');
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /products':
@@ -79,7 +99,15 @@ async function route(desk: Desk, request: IncomingMessage): Promise<Reply> {
     }
     case 'POST /orders': {
       const { lines, date, window } = await readJson(request);
-      return { status: 201, body: placeOrder(desk, parseLines(lines), parseSlot(date, window)) };
+      const order = placeOrder(desk, parseLines(lines), parseSlot(date, window));
+      orders.set(order.reference, order);
+      return { status: 201, body: order };
+    }
+    case 'GET /receipts':
+      return receiptsReply(orders.get(url.searchParams.get('reference') ?? ''));
+    case 'POST /sessions': {
+      const { customerId } = await readJson(request);
+      return { status: 201, body: openSession(parseCustomerId(customerId)) };
     }
     default:
       return { status: 404, body: { error: 'Not found' } };
@@ -112,8 +140,9 @@ export function createApp({ send, delayMs = 200 }: AppOptions): App {
     planner: new SlotPlanner(10),
     notifier: new Notifier(send, delayMs),
   };
+  const shop: Shop = { desk, orders: new Map() };
   const server = createServer((request, response) => {
-    route(desk, request)
+    route(shop, request)
       .catch(errorReply)
       .then((reply) => respond(response, reply));
   });

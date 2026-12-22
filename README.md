@@ -30,6 +30,8 @@ npm run typecheck
 | `POST /quote` | `{ "lines": [{ "sku": "tea-250", "quantity": 2 }] }` |
 | `GET /slots` | `?from=2026-12-28` |
 | `POST /orders` | `{ "lines": [...], "date": "2026-12-28", "window": "morning" }` |
+| `GET /receipts` | `?reference=NJ-0042` |
+| `POST /sessions` | `{ "customerId": "cust-17" }` |
 
 ## Licence
 
