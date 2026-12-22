@@ -1,4 +1,3 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -59,14 +58,18 @@ describe('notifier', () => {
 
   it('delivers a burst of messages as one batch', async () => {
     const sizes: number[] = [];
-    const notifier = new Notifier(async (messages) => {
-      await compress(messages.join('\n'));
-      sizes.push(messages.length);
-    }, 20);
+    let notifier!: Notifier;
+    const delivered = new Promise<void>((resolve) => {
+      notifier = new Notifier(async (messages) => {
+        await compress(messages.join('\n'));
+        sizes.push(messages.length);
+        resolve();
+      }, 20);
+    });
     for (let i = 0; i < 20_000; i += 1) {
       notifier.notify(`NJ-${i}: ₹${(i * 7.31).toFixed(2)} on 2026-12-28`);
     }
-    await sleep(45);
+    await delivered;
     expect(sizes).toEqual([20_000]);
   });
 });
