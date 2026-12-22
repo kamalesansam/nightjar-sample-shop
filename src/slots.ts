@@ -29,6 +29,7 @@ export function dayLabel(date: CalendarDate): string {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    timeZone: 'UTC',
   });
 }
 
