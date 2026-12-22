@@ -10,6 +10,9 @@ describe('stock reserver', () => {
   });
 
   it('gives the stock back when an order is cancelled', () => {
+    const shelf = new StockReserver({ 'tea-250': 10 });
+    shelf.reserve('NJ-0001', [{ sku: 'tea-250', quantity: 3 }]);
+    expect(shelf.available('tea-250')).toBe(7);
     expect(shelf.release('NJ-0001')).toBe(true);
     expect(shelf.available('tea-250')).toBe(10);
   });
