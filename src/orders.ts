@@ -24,17 +24,31 @@ export interface Desk {
   notifier: Notifier;
 }
 
+const referenceCount = 10_000;
+const issuedReferences = new Set<string>();
+
 export function newOrderReference(): string {
-  return `NJ-${String(randomInt(10_000)).padStart(4, '0')}`;
+  if (issuedReferences.size >= referenceCount) throw new Error('No order references left');
+  let reference: string;
+  do {
+    reference = `NJ-${String(randomInt(referenceCount)).padStart(4, '0')}`;
+  } while (issuedReferences.has(reference));
+  issuedReferences.add(reference);
+  return reference;
 }
 
 export function placeOrder(desk: Desk, lines: readonly CartLine[], slot: Slot): Order {
   const priced = quote(lines);
   const reference = newOrderReference();
-  desk.stock.reserve(reference, lines);
-  if (!desk.planner.book(slot)) {
-    desk.stock.release(reference);
-    throw new SlotUnavailableError(slot);
+  try {
+    desk.stock.reserve(reference, lines);
+    if (!desk.planner.book(slot)) {
+      desk.stock.release(reference);
+      throw new SlotUnavailableError(slot);
+    }
+  } catch (error) {
+    issuedReferences.delete(reference);
+    throw error;
   }
   desk.notifier.notify(`${reference}: ${formatRupees(priced.totalPaise)} on ${slot.date}`);
   return { ...priced, reference, slot };
