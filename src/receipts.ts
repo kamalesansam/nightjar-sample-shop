@@ -17,12 +17,12 @@ async function checkCode(text: string, reference: string): Promise<string> {
   return key.toString('hex');
 }
 
-async function renderReceipt(order: Order, copy: Copy): Promise<string> {
+async function renderReceipt(order: Order, copy: Copy, printedAt: Date): Promise<string> {
   const { reference, slot } = order;
   const text = [
     `Nightjar sample shop, ${copy} copy`,
     `Order ${reference}`,
-    `Printed ${minuteStamp(new Date())} UTC`,
+    `Printed ${minuteStamp(printedAt)} UTC`,
     `Delivery ${slot.date}, ${slot.window}`,
     `Subtotal ${formatRupees(order.subtotalPaise)}`,
     `Discount ${formatRupees(order.discountPaise)}`,
@@ -33,7 +33,8 @@ async function renderReceipt(order: Order, copy: Copy): Promise<string> {
 }
 
 export async function printReceipts(order: Order): Promise<string[]> {
+  const printedAt = new Date();
   const receipts: string[] = [];
-  for (const copy of copies) receipts.push(await renderReceipt(order, copy));
+  for (const copy of copies) receipts.push(await renderReceipt(order, copy, printedAt));
   return receipts;
 }
