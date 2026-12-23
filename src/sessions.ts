@@ -20,6 +20,6 @@ function newToken(customerId: string): string {
 export function openSession(customerId: string): CartSession {
   const openedAt = nowSeconds();
   const token = newToken(customerId);
-  const expiresAt = nowSeconds() + sessionSeconds;
+  const expiresAt = openedAt + sessionSeconds;
   return { customerId, token, openedAt, expiresAt };
 }
